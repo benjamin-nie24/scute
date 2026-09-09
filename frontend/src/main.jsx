@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
+    <title>Scute</title>
     <App />
   </StrictMode>,
 )
