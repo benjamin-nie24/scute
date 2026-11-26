@@ -107,7 +107,7 @@ class Node:
       node_id (str): A string of the current node's id.
     """
 
-    def __init__(self, g: float, h: float, f: float, parent: Node, pos: tuple[float, float], node_id: str):
+    def __init__(self, g: float, h: float, f: float, parent: "Node", pos: tuple[float, float], node_id: str):
       self.g = g
       self.h = h
       self.f = f
@@ -296,7 +296,11 @@ def a_star(start: list[float, float], goal: list[float, float], graph, graph_nod
     startNodeInfo = find_nearest_node(start, graph_node_pos_dict)
     goalNodeInfo = find_nearest_node(goal, graph_node_pos_dict)
 
-    startNode = Node(0, calc_dist(startNodeInfo[1][0], startNodeInfo[1][1], goalNodeInfo[1][0], goalNodeInfo[1][1]), calc_dist(startNodeInfo[1][0], startNodeInfo[1][1], goalNodeInfo[1][0], goalNodeInfo[1][1]), None, startNodeInfo[1], startNodeInfo[0])
+    if not startNodeInfo[1] or not goalNodeInfo[1]:
+      return None
+
+    start_h = calc_dist(startNodeInfo[1][0], startNodeInfo[1][1], goalNodeInfo[1][0], goalNodeInfo[1][1])
+    startNode = Node(0, start_h, start_h, None, startNodeInfo[1], startNodeInfo[0])
     
     #id of each node
     openHeapQ = [startNode]
@@ -307,42 +311,33 @@ def a_star(start: list[float, float], goal: list[float, float], graph, graph_nod
 
     while len(openHeapQ) > 0:
       currentNode = heapq.heappop(openHeapQ)
+      #A better path pushes a new Node; skip older entries still in the heap.
+      if openDict.get(currentNode.node_id) is not currentNode:
+        continue
       openDict.pop(currentNode.node_id)
 
-      if (currentNode.pos == goalNodeInfo[1]):
+      if (currentNode.node_id == goalNodeInfo[0]):
         return reconstruct_path(currentNode)
       
-      closedSet.add(currentNode)
+      closedSet.add(currentNode.node_id)
 
-      currentNeighborsPos = get_neighbors(graph, graph_nodes, currentNode.node_id)
-
-      #neighborPos is pos tuple (lon, lat)
-      for neighborPos in currentNeighborsPos:
-        neighborID = get_nodeId_from_pos(neighborPos, graph_node_pos_dict)
-
-        if any(node.node_id == neighborID for node in closedSet):
+      for neighborID in graph.adj[currentNode.node_id]:
+        if neighborID in closedSet:
           continue
 
+        neighborPos = get_pos_from_nodeID(neighborID, graph_nodes)
         #calc_dist in this case is being used to calculate the distance between the currentnode and the neighbor node
         tentative_g = currentNode.g + calc_dist(currentNode.pos[0], currentNode.pos[1], neighborPos[0], neighborPos[1])
 
-        if all(node.pos != neighborPos for node in openHeapQ):
-          neighbor_h = calc_dist(neighborPos[0], neighborPos[1], goalNodeInfo[1][0], goalNodeInfo[1][1])
-          neighborNode = Node(tentative_g, neighbor_h, calc_f(tentative_g, neighbor_h), currentNode, neighborPos, neighborID)
+        existingNode = openDict.get(neighborID)
+        if existingNode is not None and tentative_g >= existingNode.g:
+          continue
 
-          heapq.heappush(openHeapQ, neighborNode)
-          openDict.update({neighborID: neighborNode})
-
-        #if the g from the start of the current path to the neighbor node 
-        #is less than an existing path to the neighbor node,
-        #its better,
-        #so update the information about the neighbor node's old path => new path information
-        elif tentative_g < openDict.get(neighborID).g:
-          neighborNode = openDict[neighborID]
-          neighborNode.g = tentative_g
-          neighborNode.h = calc_dist(neighborPos[0], neighborPos[1], goalNodeInfo[1][0], goalNodeInfo[1][1])
-          neighborNode.f = calc_f(neighborNode.g, neighborNode.h)
-          neighborNode.parent = currentNode
+        #Push a fresh entry instead of changing a priority inside the heap.
+        neighbor_h = calc_dist(neighborPos[0], neighborPos[1], goalNodeInfo[1][0], goalNodeInfo[1][1])
+        neighborNode = Node(tentative_g, neighbor_h, calc_f(tentative_g, neighbor_h), currentNode, neighborPos, neighborID)
+        heapq.heappush(openHeapQ, neighborNode)
+        openDict[neighborID] = neighborNode
 
     return None #Literally no path is possible
         
