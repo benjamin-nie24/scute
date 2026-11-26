@@ -9,11 +9,25 @@ import {
 import SearchBox from "../components/search-box.jsx";
 import Profile from "../components/profile.jsx";
 import { useRoute } from "../hooks/route-hook.js";
-import { useProfile } from "../hooks/profile-hook.js";
 import PathInfo from "../components/path-info.jsx";
 import CreateAccountBox from "../components/create-account.jsx";
 import LoginBox from "../components/login.jsx";
 import { useProfileStore } from "../stores/useProfileStore.js";
+
+import { Icon } from "leaflet";
+import markerUrl from "leaflet/dist/images/marker-icon.png";
+import markerRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
+import shadowUrl from "leaflet/dist/images/marker-shadow.png";
+
+const routeIcon = new Icon({
+  iconUrl: markerUrl,
+  iconRetinaUrl: markerRetinaUrl,
+  shadowUrl,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
+});
 
 function Map() {
 	const routeButton = useRoute();
@@ -42,7 +56,7 @@ function Map() {
 				className="h-full w-full z-0"
 			>
 				<TileLayer
-					attribution="Developed by Benjamin Nie"
+					attribution='Developed by Benjamin Nie | Search by <a href="https://photon.komoot.io/">Photon</a> | &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 					url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 					maxZoom={19}
 				/>
@@ -62,11 +76,11 @@ function Map() {
 							pathOptions={{ color: "blue", weight: "7" }}
 						/>
 
-						<Marker position={positions[0]}>
+						<Marker position={positions[0]} icon={routeIcon}>
 							<Popup>Start</Popup>
 						</Marker>
 
-						<Marker position={positions[positions.length - 1]}>
+						<Marker position={positions[positions.length - 1]} icon={routeIcon}>
 							<Popup>Goal</Popup>
 						</Marker>
 

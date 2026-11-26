@@ -101,6 +101,8 @@ Navigate to ```http://localhost:5173``` (or the port shown in your terminal runn
 
 <img src="./docs/ScuteRouteGenerated.png" />
 
+Location autocomplete is powered by [Photon](https://github.com/komoot/photon), an OpenStreetMap geocoder that supports search-as-you-type. See the [Photon API documentation](https://github.com/komoot/photon/blob/master/docs/api-v1.md). Searches are restricted to campus, cached for 10 minutes, and spaced at least 500 ms apart within each backend process. 
+
 ## Auth
 Primarily utilizes: **JSON Web Tokens** stored in cookies for ```access```, ```refreshing``` (though refresh tokens are also stored in the database for instant revocation of all refresh tokens for a certain user across different sessions), and ```cross-site request forgery``` (CSRF). Passwords are hashed using **bcrypt**, and every piece of sensitive information is hashed before being stored in the database. 
 

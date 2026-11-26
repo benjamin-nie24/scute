@@ -11,7 +11,7 @@ import pathfinding from "./src/routes/pathfinding.js";
 
 import errorHandler from "./src/middleware/error-handler.js";
 import notFound from "./src/middleware/not-found.js";
-//import { limiter } from "./src/middleware/rate-limiter.js";
+import { limiter } from "./src/middleware/rate-limiter.js";
 import { identifyUser } from "./src/middleware/auth/identification-handler.js";
 
 const app = express();
@@ -30,8 +30,8 @@ app.use(cors({
 app.use(identifyUser);
 
 //Routes
-app.use("/api/users", user);
-app.use("/api/auth", auth);
+app.use("/api/users", limiter, user);
+app.use("/api/auth", limiter, auth);
 app.use("/api/geocode", geocode);
 app.use("/api/astar", pathfinding);
 

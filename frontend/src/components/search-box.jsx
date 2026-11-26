@@ -1,4 +1,3 @@
-import React from "react";
 import { useSearchQuery } from "../api/search-api.js";
 import { useSearchHook } from "../hooks/search-hook.js";
 import { useMapStore } from "../stores/useMapStore.js";
@@ -19,6 +18,7 @@ const SearchBox = ({ getRoute, isError, error }) => {
 	const endCoords = useMapStore((state) => state["end"].coords);
 	const endSearch = useSearchQuery("end");
 	const endAutoFillResults = endSearch.data || [];
+	const searchError = startSearch.error?.message || endSearch.error?.message;
 
 	const handleInputChange = useMapStore((state) => state.handleInputChange);
 	const handleAutoFillButton = useMapStore(
@@ -43,6 +43,7 @@ const SearchBox = ({ getRoute, isError, error }) => {
 							className="bg-transparent outline-none w-full text-[#202124] placeholder-[#9aa0a6] text-[12px] md:text-[13px] lg:text-[14px]"
 							style={{ fontFamily: "inherit" }}
 							value={startQuery}
+							maxLength={200}
 							onChange={(e) => handleInputChange("start", e.target.value)}
 							onFocus={() => startHook.setSelected(true)}
 							onBlur={() => {
@@ -50,11 +51,17 @@ const SearchBox = ({ getRoute, isError, error }) => {
 							}}
 						/>
 
+						{startHook.selected && startSearch.isFetching && (
+							<p className="bg-white rounded-lg px-2 py-2 text-[10px] z-1000" aria-live="polite">Searching...</p>
+						)}
+						{startHook.selected && startSearch.isSuccess && startAutoFillResults.length === 0 && (
+							<p className="bg-white rounded-lg px-2 py-2 text-[10px] z-1000" aria-live="polite">No locations found.</p>
+						)}
 						{startHook.selected &&
 							startAutoFillResults.length > 0 &&
 							startAutoFillResults.map((result) => (
 								<button
-									key={result.osm_id}
+									key={`${result.osm_type}-${result.osm_id}`}
 									onMouseDownCapture={(e) => {
 										e.preventDefault();
 										handleAutoFillButton("start", result);
@@ -74,16 +81,23 @@ const SearchBox = ({ getRoute, isError, error }) => {
 							className="bg-transparent outline-none w-full text-[#202124] placeholder-[#9aa0a6] text-[12px] md:text-[13px] lg:text-[14px]"
 							style={{ fontFamily: "inherit" }}
 							value={endQuery}
+							maxLength={200}
 							onChange={(e) => handleInputChange("end", e.target.value)}
 							onFocus={() => endHook.setSelected(true)}
 							onBlur={() => endHook.setSelected(false)}
 						/>
 
+						{endHook.selected && endSearch.isFetching && (
+							<p className="bg-white rounded-lg px-2 py-2 text-[10px] z-1000" aria-live="polite">Searching...</p>
+						)}
+						{endHook.selected && endSearch.isSuccess && endAutoFillResults.length === 0 && (
+							<p className="bg-white rounded-lg px-2 py-2 text-[10px] z-1000" aria-live="polite">No locations found.</p>
+						)}
 						{endHook.selected &&
 							endAutoFillResults.length > 0 &&
 							endAutoFillResults.map((result) => (
 								<button
-									key={result.osm_id}
+									key={`${result.osm_type}-${result.osm_id}`}
 									onMouseDownCapture={(e) => {
 										e.preventDefault();
 										handleAutoFillButton("end", result);
@@ -96,9 +110,9 @@ const SearchBox = ({ getRoute, isError, error }) => {
 						}
 					</div>
 
-					{isError && (
+					{(isError || searchError) && (
 						<p className="text-red-800 mt-1 text-[9px] md:text-[11px] lg:text-[13px]">
-							{error}
+							{searchError || error}
 						</p>
 					)}
 
