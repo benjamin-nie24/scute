@@ -1,5 +1,5 @@
-//Photon search-as-you-type API: https://github.com/komoot/photon/blob/master/docs/api-v1.md
-const GEOCODE_URL = process.env.GEOCODE_URL || "https://photon.komoot.io/api/";
+//Nominatim usage policy: https://operations.osmfoundation.org/policies/nominatim/
+const GEOCODE_URL = process.env.GEOCODE_URL || "https://nominatim.openstreetmap.org/search";
 const searchCache = new Map();
 const pendingSearches = new Map();
 let searchQueue = Promise.resolve();
@@ -21,9 +21,9 @@ const searchLocations = (query) => {
     throw error;
   }
 
-  // Cache and space requests across users to keep public Photon usage modest.
+  // Share one queue across users to stay below Nominatim's one-request-per-second limit.
   const search = searchQueue.then(async () => {
-    const wait = Math.max(0, 500 - (Date.now() - lastSearch));
+    const wait = Math.max(0, 1100 - (Date.now() - lastSearch));
     if (wait) {
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
@@ -33,8 +33,11 @@ const searchLocations = (query) => {
       GEOCODE_URL + "?" + new URLSearchParams({
         q: query,
         limit: "5",
-        lang: "en",
-        bbox: "-76.95163,38.98113,-76.93339,38.99774",
+        format: "json",
+        "accept-language": "en",
+        viewbox: "-76.95163,38.98113,-76.93339,38.99774",
+        bounded: "1",
+        dedupe: "1",
       }),
       {
         headers: {
@@ -62,48 +65,31 @@ const searchLocations = (query) => {
       throw error;
     }
 
-    if (!Array.isArray(data?.features)) {
+    if (!Array.isArray(data)) {
       const error = new Error("Location search returned invalid results. Please try again.");
       error.status = 502;
       throw error;
     }
 
-    // Keep the result fields expected by the existing dropdown and map store.
     const seen = new Set();
-    const results = [];
-    for (const feature of data.features) {
-      const coords = feature?.geometry?.coordinates;
-      const properties = feature?.properties;
-      if (
-        feature?.geometry?.type !== "Point" || !Array.isArray(coords) || coords.length !== 2 ||
-        !coords.every(Number.isFinite) || !properties || properties.osm_id == null || !properties.osm_type
-      ) {
-        continue;
+    const results = data.filter((result) => {
+      if (!result || typeof result.display_name !== "string" || result.osm_id == null || !result.osm_type ||
+          result.lon == null || result.lat == null) {
+        return false;
       }
-      if (coords[0] < -76.95163 || coords[0] > -76.93339 || coords[1] < 38.98113 || coords[1] > 38.99774) {
-        continue;
+      const lon = Number(result.lon);
+      const lat = Number(result.lat);
+      if (!Number.isFinite(lon) || !Number.isFinite(lat) ||
+          lon < -76.95163 || lon > -76.93339 || lat < 38.98113 || lat > 38.99774) {
+        return false;
       }
-
-      const id = `${properties.osm_type}-${properties.osm_id}`;
+      const id = `${result.osm_type}-${result.osm_id}`;
       if (seen.has(id)) {
-        continue;
+        return false;
       }
       seen.add(id);
-      const street = [properties.housenumber, properties.street].filter(Boolean).join(" ");
-      const nameParts = [properties.name, street, properties.city, properties.state];
-      const name = [...new Set(nameParts.filter(Boolean))].join(", ");
-      if (!name) {
-        continue;
-      }
-
-      results.push({
-        osm_id: properties.osm_id,
-        osm_type: properties.osm_type,
-        display_name: name,
-        lon: coords[0],
-        lat: coords[1],
-      });
-    }
+      return true;
+    });
 
     if (searchCache.size >= 200) {
       searchCache.delete(searchCache.keys().next().value);
@@ -127,6 +113,7 @@ export const fetchAutoFill = async (req, res, next) => {
     const data = await searchLocations(query.trim());
     return res.json(data);
   } catch (e) {
+    console.error("Nominatim location search failed:", e);
     if (!e.status) {
       const timedOut = e.name === "TimeoutError" || e.name === "AbortError";
       const error = new Error(

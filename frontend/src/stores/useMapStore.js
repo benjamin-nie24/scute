@@ -4,7 +4,7 @@ const searchInit = {
 	query: "",
 	coords: [],
 	autoFillCanDisplay: false,
-	// queryFocused: false,
+	searchQuery: "",
 	finalQuery: "",
 };
 
@@ -19,7 +19,7 @@ export const useMapStore = create((set) => ({
 		// }
 
 		set((state) => ({
-			[type]: { ...state[type], query: value, coords: [], autoFillCanDisplay: true },
+			[type]: { ...state[type], query: value, coords: [], searchQuery: "", autoFillCanDisplay: false },
 		}));
 
 		// if(value.length < 3) {
@@ -27,6 +27,16 @@ export const useMapStore = create((set) => ({
 		// }
 
 		// const timeout = setTimeout()
+	},
+
+	handleSearch: (type) => {
+		set((state) => ({
+			[type]: {
+				...state[type],
+				searchQuery: state[type].query.trim(),
+				autoFillCanDisplay: true,
+			},
+		}));
 	},
 
 	//value is the selected result's name

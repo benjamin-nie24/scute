@@ -56,7 +56,7 @@ function Map() {
 				className="h-full w-full z-0"
 			>
 				<TileLayer
-					attribution='Developed by Benjamin Nie | Search by <a href="https://photon.komoot.io/">Photon</a> | &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+					attribution='Developed by Benjamin Nie | Search by <a href="https://nominatim.org/">Nominatim</a> | &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 					url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 					maxZoom={19}
 				/>

@@ -89,8 +89,8 @@ Navigate to ```http://localhost:5173``` (or the port shown in your terminal runn
 ## Usage
 ### 1. Generating Routes
    **You must be authenticated to generate routes. If you aren't, then log in**
-   - Click on the "Choose starting point" input, and enter your desired starting location (results should auto-fill)
-   - Click on the "Choose ending point" input, and enter your desired ending location (results should auto-fill)
+   - Click on the "Choose starting point" input, and enter your desired starting location (press Enter or click Search, then choose a result)
+   - Click on the "Choose ending point" input, and enter your desired ending location (press Enter or click Search, then choose a result)
    - Click on the "Calculate Route" button to generate the route
 
 <img src="./docs/ScuteMainPage.png" />
@@ -101,7 +101,7 @@ Navigate to ```http://localhost:5173``` (or the port shown in your terminal runn
 
 <img src="./docs/ScuteRouteGenerated.png" />
 
-Location autocomplete is powered by [Photon](https://github.com/komoot/photon), an OpenStreetMap geocoder that supports search-as-you-type. See the [Photon API documentation](https://github.com/komoot/photon/blob/master/docs/api-v1.md). Searches are restricted to campus, cached for 10 minutes, and spaced at least 500 ms apart within each backend process. 
+Location search uses [Nominatim](https://nominatim.org/). Press Enter or click Search to request locations; typing alone does not send requests. Searches are restricted to campus and cached for 10 minutes. A shared queue spaces new requests at least 1.1 seconds apart within one backend process. No API key is required. Leave `GEOCODE_URL` unset to use the public endpoint, or set it to a compatible Nominatim `/search` endpoint. Public Nominatim prohibits autocomplete and allows at most one request per second across the entire app; multiple backend processes would need shared throttling. See the [usage policy](https://operations.osmfoundation.org/policies/nominatim/).
 
 ## Auth
 Primarily utilizes: **JSON Web Tokens** stored in cookies for ```access```, ```refreshing``` (though refresh tokens are also stored in the database for instant revocation of all refresh tokens for a certain user across different sessions), and ```cross-site request forgery``` (CSRF). Passwords are hashed using **bcrypt**, and every piece of sensitive information is hashed before being stored in the database. 

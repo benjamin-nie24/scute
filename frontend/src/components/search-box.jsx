@@ -36,20 +36,37 @@ const SearchBox = ({ getRoute, isError, error }) => {
 			>
 				{/* Fields */}
 				<div className="flex flex-col w-full h-full items-center mr-3">
-					<div className="flex flex-col rounded-xl h-1/5 w-5/6 my-3 px-3 py-1.5 md:py-2 lg:py-2.5 bg-[#f1f3f4] hover:bg-[#f4f5f6]">
-						<input
-							type="text"
-							placeholder="Choose starting point"
-							className="bg-transparent outline-none w-full text-[#202124] placeholder-[#9aa0a6] text-[12px] md:text-[13px] lg:text-[14px]"
-							style={{ fontFamily: "inherit" }}
-							value={startQuery}
-							maxLength={200}
-							onChange={(e) => handleInputChange("start", e.target.value)}
-							onFocus={() => startHook.setSelected(true)}
-							onBlur={() => {
-								startHook.setSelected(false);
-							}}
-						/>
+					<form className="flex flex-col rounded-xl h-1/5 w-5/6 my-3 px-3 py-1.5 md:py-2 lg:py-2.5 bg-[#f1f3f4] hover:bg-[#f4f5f6]"
+						onSubmit={(e) => {
+							e.preventDefault();
+							startHook.setSelected(true);
+							startSearch.submitSearch();
+						}}
+					>
+						<div className="flex w-full items-center gap-1">
+							<input
+								type="text"
+								aria-label="Starting location"
+								placeholder="Choose starting point"
+								className="bg-transparent outline-none w-full min-w-0 text-[#202124] placeholder-[#9aa0a6] text-[12px] md:text-[13px] lg:text-[14px]"
+								style={{ fontFamily: "inherit" }}
+								value={startQuery}
+								maxLength={200}
+								onChange={(e) => handleInputChange("start", e.target.value)}
+								onFocus={() => startHook.setSelected(true)}
+								onBlur={() => {
+									startHook.setSelected(false);
+								}}
+							/>
+							<button
+								type="submit"
+								className="shrink-0 text-[10px] md:text-[11px] text-blue-700 disabled:opacity-50"
+								disabled={startQuery.trim().length < 3 || startSearch.isFetching}
+								onMouseDown={(e) => e.preventDefault()}
+							>
+								Search
+							</button>
+						</div>
 
 						{startHook.selected && startSearch.isFetching && (
 							<p className="bg-white rounded-lg px-2 py-2 text-[10px] z-1000" aria-live="polite">Searching...</p>
@@ -61,6 +78,7 @@ const SearchBox = ({ getRoute, isError, error }) => {
 							startAutoFillResults.length > 0 &&
 							startAutoFillResults.map((result) => (
 								<button
+									type="button"
 									key={`${result.osm_type}-${result.osm_id}`}
 									onMouseDownCapture={(e) => {
 										e.preventDefault();
@@ -72,20 +90,37 @@ const SearchBox = ({ getRoute, isError, error }) => {
 								</button>
 							))
 						}
-					</div>
+					</form>
 
-					<div className="flex flex-col rounded-xl h-1/5 w-5/6 px-3 py-1.5 md:py-2 lg:py-2.5 bg-[#f1f3f4] hover:bg-[#f4f5f6]">
-						<input
-							type="text"
-							placeholder="Choose ending point"
-							className="bg-transparent outline-none w-full text-[#202124] placeholder-[#9aa0a6] text-[12px] md:text-[13px] lg:text-[14px]"
-							style={{ fontFamily: "inherit" }}
-							value={endQuery}
-							maxLength={200}
-							onChange={(e) => handleInputChange("end", e.target.value)}
-							onFocus={() => endHook.setSelected(true)}
-							onBlur={() => endHook.setSelected(false)}
-						/>
+					<form className="flex flex-col rounded-xl h-1/5 w-5/6 px-3 py-1.5 md:py-2 lg:py-2.5 bg-[#f1f3f4] hover:bg-[#f4f5f6]"
+						onSubmit={(e) => {
+							e.preventDefault();
+							endHook.setSelected(true);
+							endSearch.submitSearch();
+						}}
+					>
+						<div className="flex w-full items-center gap-1">
+							<input
+								type="text"
+								aria-label="Destination"
+								placeholder="Choose ending point"
+								className="bg-transparent outline-none w-full min-w-0 text-[#202124] placeholder-[#9aa0a6] text-[12px] md:text-[13px] lg:text-[14px]"
+								style={{ fontFamily: "inherit" }}
+								value={endQuery}
+								maxLength={200}
+								onChange={(e) => handleInputChange("end", e.target.value)}
+								onFocus={() => endHook.setSelected(true)}
+								onBlur={() => endHook.setSelected(false)}
+							/>
+							<button
+								type="submit"
+								className="shrink-0 text-[10px] md:text-[11px] text-blue-700 disabled:opacity-50"
+								disabled={endQuery.trim().length < 3 || endSearch.isFetching}
+								onMouseDown={(e) => e.preventDefault()}
+							>
+								Search
+							</button>
+						</div>
 
 						{endHook.selected && endSearch.isFetching && (
 							<p className="bg-white rounded-lg px-2 py-2 text-[10px] z-1000" aria-live="polite">Searching...</p>
@@ -97,6 +132,7 @@ const SearchBox = ({ getRoute, isError, error }) => {
 							endAutoFillResults.length > 0 &&
 							endAutoFillResults.map((result) => (
 								<button
+									type="button"
 									key={`${result.osm_type}-${result.osm_id}`}
 									onMouseDownCapture={(e) => {
 										e.preventDefault();
@@ -108,7 +144,7 @@ const SearchBox = ({ getRoute, isError, error }) => {
 								</button>
 							))
 						}
-					</div>
+					</form>
 
 					{(isError || searchError) && (
 						<p className="text-red-800 mt-1 text-[9px] md:text-[11px] lg:text-[13px]">

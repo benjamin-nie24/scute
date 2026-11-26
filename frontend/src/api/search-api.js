@@ -1,22 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
 import { useMapStore } from "../stores/useMapStore";
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
-
-const useDebounce = (value) => {
-  const [debounceValue, setDebounceValue] = useState(value);
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebounceValue(value);
-    }, 500);
-
-    return () => clearTimeout(timeout);
-  }, [value]);
-
-  return debounceValue;
-};
 
 const renderAutoFill = async (query, signal) => {
   const response = await fetch(
@@ -47,28 +32,42 @@ const renderAutoFill = async (query, signal) => {
 
 export const useSearchQuery = (type) => {
   const query = useMapStore((state) => state[type].query);
+  const searchQuery = useMapStore((state) => state[type].searchQuery);
+  const handleSearch = useMapStore((state) => state.handleSearch);
   const autoFillCanDisplay = useMapStore((state) => state[type].autoFillCanDisplay);
 
-  const debounceQuery = useDebounce(query.trim());
   const canSearch = (
-    query.trim() === debounceQuery &&
-    debounceQuery.length >= 3 && debounceQuery.length <= 200 &&
+    query.trim() === searchQuery &&
+    searchQuery.length >= 3 && searchQuery.length <= 200 &&
     autoFillCanDisplay
   );
 
   const search = useQuery({
-    queryKey: ["searchAutoFill", debounceQuery],
-    queryFn: ({ signal }) => renderAutoFill(debounceQuery, signal),
+    queryKey: ["locationSearch", searchQuery],
+    queryFn: ({ signal }) => renderAutoFill(searchQuery, signal),
     enabled: canSearch,
     retry: false,
+    refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     //cache for 10 minutes
     staleTime: 1000 * 60 * 10,
   });
 
+  const submitSearch = () => {
+    const value = query.trim();
+    if (value.length < 3 || value.length > 200 || search.isFetching) {
+      return;
+    }
+    handleSearch(type);
+    if (value === searchQuery) {
+      search.refetch();
+    }
+  };
+
   return {
     ...search,
+    submitSearch,
     data: canSearch ? search.data : [],
     isSuccess: canSearch && search.isSuccess,
     isFetching: canSearch && search.isFetching,
