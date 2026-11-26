@@ -12,14 +12,11 @@ const renderAutoFill = async (query, signal) => {
     { signal },
   );
 
-  let data;
-  try {
-    data = await response.json();
-  } catch {
+  const data = await response.json().catch(() => {
     const error = new Error("Location search is temporarily unavailable. Please try again.");
     error.status = response.status;
     throw error;
-  }
+  });
 
   if (!response.ok || !Array.isArray(data)) {
     const error = new Error(data?.message || "Location search failed. Please try again.");

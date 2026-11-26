@@ -2,8 +2,10 @@
 const GEOCODE_URL = process.env.GEOCODE_URL || "https://nominatim.openstreetmap.org/search";
 const searchCache = new Map();
 const pendingSearches = new Map();
-let searchQueue = Promise.resolve();
-let lastSearch = 0;
+const searchState = {
+  queue: Promise.resolve(),
+  lastSearch: 0,
+};
 
 const searchLocations = (query) => {
   const key = query.toLowerCase();
@@ -22,12 +24,12 @@ const searchLocations = (query) => {
   }
 
   // Share one queue across users to stay below Nominatim's one-request-per-second limit.
-  const search = searchQueue.then(async () => {
-    const wait = Math.max(0, 1100 - (Date.now() - lastSearch));
+  const search = searchState.queue.then(async () => {
+    const wait = Math.max(0, 1100 - (Date.now() - searchState.lastSearch));
     if (wait) {
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
-    lastSearch = Date.now();
+    searchState.lastSearch = Date.now();
 
     const response = await fetch(
       GEOCODE_URL + "?" + new URLSearchParams({
@@ -53,17 +55,14 @@ const searchLocations = (query) => {
       throw error;
     }
 
-    let data;
-    try {
-      data = await response.json();
-    } catch (e) {
+    const data = await response.json().catch((e) => {
       if (e.name === "TimeoutError" || e.name === "AbortError") {
         throw e;
       }
       const error = new Error("Location search returned an invalid response. Please try again.");
       error.status = 502;
       throw error;
-    }
+    });
 
     if (!Array.isArray(data)) {
       const error = new Error("Location search returned invalid results. Please try again.");
@@ -99,7 +98,7 @@ const searchLocations = (query) => {
   }).finally(() => pendingSearches.delete(key));
 
   pendingSearches.set(key, search);
-  searchQueue = search.catch(() => {});
+  searchState.queue = search.catch(() => {});
   return search;
 };
 

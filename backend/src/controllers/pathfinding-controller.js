@@ -3,8 +3,7 @@ const ASTAR_URL = process.env.ASTAR_URL || "http://localhost:5001";
 
 export const findPath = async (req, res, next) => {
 	const { start, goal } = req.body;
-	let upstreamStatus;
-	let contentType;
+	const responseDetails = {};
 	try {
 		const response = await fetch(`${ASTAR_URL}/astar`, {
 			method: "POST",
@@ -13,21 +12,24 @@ export const findPath = async (req, res, next) => {
 			signal: AbortSignal.timeout(90000),
 		});
 
-		upstreamStatus = response.status;
-		contentType = response.headers.get("content-type") || "";
-		const body = await response.text();
-		let path;
+		const contentType = response.headers.get("content-type") || "";
+		responseDetails.status = response.status;
+		responseDetails.contentType = contentType;
 
-		try {
-			if (!contentType.toLowerCase().includes("json")) {
-				throw new Error("Expected JSON from pathfinding service");
-			}
-			path = JSON.parse(body);
-		} catch {
+		if (!contentType.toLowerCase().includes("json")) {
 			const error = new Error("Pathfinding service is temporarily unavailable. Please try again.");
 			error.status = response.status === 429 ? 429 : 502;
 			throw error;
 		}
+
+		const path = await response.json().catch((e) => {
+			if (e.name === "TimeoutError" || e.name === "AbortError") {
+				throw e;
+			}
+			const error = new Error("Pathfinding service is temporarily unavailable. Please try again.");
+			error.status = response.status === 429 ? 429 : 502;
+			throw error;
+		});
 
 		if (!response.ok) {
 			const error = new Error(
@@ -50,7 +52,7 @@ export const findPath = async (req, res, next) => {
 
 		return res.status(200).json(path);
 	} catch (e) {
-		console.error("Pathfinding request failed:", { status: upstreamStatus, contentType }, e);
+		console.error("Pathfinding request failed:", responseDetails, e);
 		if (!e.status) {
 			const timedOut = e.name === "TimeoutError" || e.name === "AbortError";
 			const error = new Error(

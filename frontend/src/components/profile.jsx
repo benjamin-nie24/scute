@@ -1,4 +1,3 @@
-import React from "react";
 import { useProfileStore } from "../stores/useProfileStore";
 import { useProfile } from "../hooks/profile-hook";
 import { useFetchUser } from "../api/auth-api";

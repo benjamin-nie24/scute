@@ -3,7 +3,6 @@ import {
 	TileLayer,
 	Marker,
 	Popup,
-	ZoomControl,
 	Polyline,
 } from "react-leaflet";
 import SearchBox from "../components/search-box.jsx";
